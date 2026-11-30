@@ -85,6 +85,10 @@ export class CrService {
 		if (cr.status === CrStatus.COMMITTEE_VOTING) {
 			throw Errors.validation('Committee CRs must be resolved via committee resolution');
 		}
+		// Only a pending CR can be approved by one person.
+		if (cr.status !== CrStatus.PENDING_APPROVAL) {
+			throw Errors.illegalTransition(`Cannot approve a CR in status ${cr.status}`);
+		}
 
 		// Re-check the delta now: the agreement may have changed since the CR was sent for approval
 		// (e.g. another CR was applied), and a CR that is now large must not be approved by one person.
@@ -95,7 +99,7 @@ export class CrService {
 			throw Errors.conflict('The data changed since the CR was sent for approval; committee approval is required');
 		}
 
-		// Guarded transition (throws unless the CR is PENDING_APPROVAL); it also appends the audit entry.
+		// Guarded transition; it also appends the audit entry.
 		this.transition(cr, CrStatus.APPROVED, CrAction.APPROVE, user.id, at);
 		cr.totals = totals;
 		cr.approvals = [...cr.approvals, { userId: user.id, action: CrAction.APPROVE, at }];
