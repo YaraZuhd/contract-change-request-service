@@ -22,3 +22,28 @@ describe('CR state machine transitions', () => {
 		expect(() => assertTransition(CrStatus.REJECTED, CrStatus.DRAFT)).toThrow();
 	});
 });
+
+describe('CR state machine: terminal statuses are final', () => {
+	it('refuses a move out of a terminal status, even to REJECTED or CANCELLED', () => {
+		expect(canTransition(CrStatus.APPLIED, CrStatus.REJECTED)).toBe(false);
+		expect(canTransition(CrStatus.APPLIED, CrStatus.CANCELLED)).toBe(false);
+		expect(canTransition(CrStatus.REJECTED, CrStatus.CANCELLED)).toBe(false);
+		expect(canTransition(CrStatus.CANCELLED, CrStatus.REJECTED)).toBe(false);
+	});
+
+	it('allows REJECTED and CANCELLED from every non-terminal status', () => {
+		const open = [
+			CrStatus.DRAFT,
+			CrStatus.SUBMITTED,
+			CrStatus.PENDING_APPROVAL,
+			CrStatus.COMMITTEE_VOTING,
+			CrStatus.COMMITTEE_DECISION,
+			CrStatus.APPROVED,
+			CrStatus.RETURNED,
+		];
+		for (const from of open) {
+			expect(canTransition(from, CrStatus.REJECTED)).toBe(true);
+			expect(canTransition(from, CrStatus.CANCELLED)).toBe(true);
+		}
+	});
+});
