@@ -1,6 +1,6 @@
 import { CrRepo } from './cr-repo';
 import { ChangeRequest, Budget, PurchaseAgreement, COMMITTEE_DELTA_THRESHOLD } from './cr.types';
-import { CrStatus, CrAction } from './cr.enums';
+import { CrStatus, CrAction, isTerminal } from './cr.enums';
 import { assertTransition } from './cr-state-machine';
 import { computeTotals } from './cr-totals';
 import { Errors } from '../common/errors';
@@ -84,6 +84,9 @@ export class CrService {
 		if (cr.createdBy === user.id) throw Errors.forbidden('Cannot approve your own CR');
 		if (cr.status === CrStatus.COMMITTEE_VOTING) {
 			throw Errors.validation('Committee CRs must be resolved via committee resolution');
+		}
+		if (isTerminal(cr.status)) {
+			throw Errors.terminal(`Cannot approve a ${cr.status} change request`);
 		}
 		// Only a pending CR can be approved by one person.
 		if (cr.status !== CrStatus.PENDING_APPROVAL) {

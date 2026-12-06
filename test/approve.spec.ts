@@ -56,4 +56,12 @@ describe('approve CR', () => {
 		expect(codeOf(() => service.approve(mona, cr.id, '2026-11-26T18:00:00Z'))).toBe('ILLEGAL_TRANSITION');
 		expect(service.get(mona, cr.id).status).toBe(CrStatus.COMMITTEE_DECISION);
 	});
+	it.each([CrStatus.APPLIED, CrStatus.REJECTED, CrStatus.CANCELLED])('refuses approve when the CR is already final (%s)', (finalStatus) => {
+		const { service, users } = makeService();
+		const mona = users.mona;
+		const cr = service.get(mona, 'CR-PENDING-SMALL');
+		cr.status = finalStatus;
+		expect(codeOf(() => service.approve(mona, cr.id, '2026-11-26T18:00:00Z'))).toBe('TERMINAL_STATE');
+		expect(cr.status).toBe(finalStatus);
+	});
 });
