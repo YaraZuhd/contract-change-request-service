@@ -209,6 +209,10 @@ export class CrService {
 			throw Errors.forbidden('Agreement and budget must belong to the same organization as the CR');
 		}
 
+		if (agreement.currency !== budget.currency) {
+			throw Errors.validation('Agreement and budget must use the same currency');
+		}
+
 		// Recompute from the agreement: the totals stored on the CR may be stale.
 		const totals = computeTotals(agreement, cr);
 		// Only a positive delta consumes budget. A delta equal to the balance is allowed.

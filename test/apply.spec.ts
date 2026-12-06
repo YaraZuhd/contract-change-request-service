@@ -65,3 +65,17 @@ describe('apply CR', () => {
 		expect(budgets.get('BUD-1')?.booked).toBe(8500);
 	});
 });
+
+describe('apply currency check', () => {
+	it('refuses apply when the agreement and the budget use different currencies', () => {
+		const { service, users, agreements, budgets } = makeService();
+		const mona = users.mona;
+		service.approve(mona, 'CR-PENDING-SMALL', '2026-11-26T11:00:00Z');
+		const agreement = agreements.get('AGR-1');
+		if (agreement) agreement.currency = 'EUR'; // the budget BUD-1 is in USD
+
+		expect(codeOf(() => service.apply(mona, 'CR-PENDING-SMALL', '2026-11-26T12:00:00Z'))).toBe('VALIDATION');
+		expect(service.get(mona, 'CR-PENDING-SMALL').status).toBe(CrStatus.APPROVED);
+		expect(budgets.get('BUD-1')?.booked).toBe(8000);
+	});
+});
