@@ -97,3 +97,37 @@ describe('sendForApproval rejects invalid line items', () => {
 		expect(service.get(alice, cr.id).status).toBe(CrStatus.SUBMITTED);
 	});
 });
+
+describe('sendForApproval routing with a negative delta', () => {
+	it('keeps a delta of exactly -1000 with a single approver', () => {
+		const { service, users } = makeService();
+		const alice = users.alice;
+
+		const cr = service.get(alice, 'CR-DRAFT');
+		cr.draftChanges.lineItems = [
+			{ sku: 'A', quantity: 8, unitPrice: 500 }, // 4000
+			{ sku: 'B', quantity: 30, unitPrice: 100 }, // 3000 -> new total 7000, delta -1000
+		];
+		service.submit(alice, cr.id, '2026-11-26T08:37:50Z');
+		const result = service.sendForApproval(alice, cr.id, '2026-11-26T10:00:00Z');
+
+		expect(result.totals.delta).toBe(-1000);
+		expect(result.status).toBe(CrStatus.PENDING_APPROVAL);
+	});
+
+	it('routes a delta of -1500 to the committee, because the size counts, not the sign', () => {
+		const { service, users } = makeService();
+		const alice = users.alice;
+
+		const cr = service.get(alice, 'CR-DRAFT');
+		cr.draftChanges.lineItems = [
+			{ sku: 'A', quantity: 7, unitPrice: 500 }, // 3500
+			{ sku: 'B', quantity: 30, unitPrice: 100 }, // 3000 -> new total 6500, delta -1500
+		];
+		service.submit(alice, cr.id, '2026-11-26T08:37:50Z');
+		const result = service.sendForApproval(alice, cr.id, '2026-11-26T10:00:00Z');
+
+		expect(result.totals.delta).toBe(-1500);
+		expect(result.status).toBe(CrStatus.COMMITTEE_VOTING);
+	});
+});
