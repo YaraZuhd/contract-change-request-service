@@ -1,4 +1,4 @@
-import { makeService, makeCommitteeCr  } from './helpers';
+import { makeService, makeCommitteeCr, codeOf  } from './helpers';
 import { CrStatus } from '../src/change-requests/cr.enums';
 
 describe('sendForApproval routing', () => {
@@ -77,5 +77,23 @@ describe('sendForApproval committee snapshot', () => {
 		committeeConfig.members.push('erin'); // the config changes after the CR was routed
 
 		expect(service.get(users.mona, crId).committee?.members).toEqual(['carl', 'dina']);
+	});
+});
+
+describe('sendForApproval rejects invalid line items', () => {
+	it.each([
+		['a NaN quantity', { sku: 'A', quantity: NaN, unitPrice: 500 }],
+		['a negative quantity', { sku: 'A', quantity: -1, unitPrice: 500 }],
+		['a negative unit price', { sku: 'A', quantity: 10, unitPrice: -500 }],
+		['an infinite unit price', { sku: 'A', quantity: 10, unitPrice: Infinity }],
+	])('refuses %s', (_label, badItem) => {
+		const { service, users } = makeService();
+		const alice = users.alice;
+		const cr = service.get(alice, 'CR-DRAFT');
+		cr.draftChanges.lineItems = [badItem, { sku: 'B', quantity: 30, unitPrice: 100 }];
+		service.submit(alice, cr.id, '2026-11-26T08:37:50Z');
+
+		expect(codeOf(() => service.sendForApproval(alice, cr.id, '2026-11-26T10:00:00Z'))).toBe('VALIDATION');
+		expect(service.get(alice, cr.id).status).toBe(CrStatus.SUBMITTED);
 	});
 });
