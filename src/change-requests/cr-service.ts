@@ -67,7 +67,7 @@ export class CrService {
 		// Large change: route to the committee. Both steps are legal and audited.
 		if (needsCommittee && config) {
 			this.transition(cr, CrStatus.COMMITTEE_VOTING, CrAction.SEND_FOR_APPROVAL, user.id, at, 'Routed to committee for approval');
-			cr.committee = { members: config.members, head: config.head, votes: [] };
+			cr.committee = { members: [...config.members], head: config.head, votes: [] };
 		}
 
 		return this.repo.save(cr);

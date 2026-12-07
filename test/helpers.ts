@@ -12,8 +12,9 @@ export function makeService() {
 	const agreements = new Map(copy([...seed.agreements]));
 	const budgets = new Map(copy([...seed.budgets]));
 
-	const service = new CrService(repo, agreements, budgets, copy(seed.committeeConfig));
-	return { service, repo, agreements, budgets, users: seed.users };
+	const committeeConfig = copy(seed.committeeConfig);
+	const service = new CrService(repo, agreements, budgets, committeeConfig);
+	return { service, repo, agreements, budgets, committeeConfig, users: seed.users };
 }
 
 /** Run a function that should throw, and return the error's code (undefined if nothing was thrown). */

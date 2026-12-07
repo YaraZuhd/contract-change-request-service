@@ -1,4 +1,4 @@
-import { makeService } from './helpers';
+import { makeService, makeCommitteeCr  } from './helpers';
 import { CrStatus } from '../src/change-requests/cr.enums';
 
 describe('sendForApproval routing', () => {
@@ -67,5 +67,15 @@ describe('sendForApproval routing', () => {
 
 		expect(result.totals.delta).toBe(0);
 		expect(result.status).toBe(CrStatus.PENDING_APPROVAL);
+	});
+});
+
+describe('sendForApproval committee snapshot', () => {
+	it('keeps the committee a CR was routed with, even if the config changes later', () => {
+		const { service, users, crId, committeeConfig } = makeCommitteeCr();
+
+		committeeConfig.members.push('erin'); // the config changes after the CR was routed
+
+		expect(service.get(users.mona, crId).committee?.members).toEqual(['carl', 'dina']);
 	});
 });
